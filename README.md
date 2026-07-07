@@ -1,11 +1,24 @@
-# Python Code Execution Engine
+# Supakiln Code Execution Engine
 
-A secure and efficient Python code execution engine that runs code in isolated Docker containers. This project provides both a REST API and a web interface for executing Python code with package management capabilities.
+A secure and efficient multi-language code execution engine that runs code in isolated Docker containers. This project provides both a REST API and a web interface for executing code in **Python, Node.js, Ruby, Bash, and Go** with per-language package management capabilities.
+
+## Supported Languages
+
+| Language | `language` value | Package manager |
+|----------|------------------|-----------------|
+| Python   | `python`         | `pip`           |
+| Node.js  | `node`           | `npm`           |
+| Ruby     | `ruby`           | `gem`           |
+| Go       | `go`             | Go modules      |
+| Bash     | `bash`           | —               |
+
+The runtime is selected per request via the `language` field on `/execute` (default `python`). Call `GET /languages` for the authoritative, live list. Each language runs in its own base image; adding a language is a matter of dropping a new runtime module under `languages/`.
 
 ## Features
 
-- **Secure Code Execution**: Runs Python code in isolated Docker containers
-- **Package Management**: Install and manage Python packages for each container
+- **Secure Code Execution**: Runs code in isolated Docker containers, one runtime per supported language
+- **Multi-Language**: Python, Node.js, Ruby, Bash, and Go, selectable per request
+- **Package Management**: Install and manage packages per container using each language's native package manager (`pip`, `npm`, `gem`, Go modules)
 - **Named Containers**: Create and manage named containers with specific package configurations
 - **Web Interface**: Monaco editor-based UI for code editing and execution
 - **REST API**: Programmatic access to code execution and container management
@@ -39,9 +52,11 @@ A secure and efficient Python code execution engine that runs code in isolated D
 ## API Endpoints
 
 ### Code Execution
-- `POST /execute`: Execute Python code in a container
-  - Request body: `{ code: string, packages?: string[], timeout?: number, container_id?: string }`
+- `POST /execute`: Execute code in the selected runtime
+  - Request body: `{ code: string, language?: string, packages?: string[], timeout?: number, container_id?: string }`
+  - `language`: one of `python` | `node` | `ruby` | `bash` | `go` (default `python`)
   - Response: `{ success: boolean, output?: string, error?: string, container_id?: string, container_name?: string }`
+- `GET /languages`: List registered runtimes and their capabilities (the authoritative language list)
 
 ### Container Management
 - `POST /containers`: Create a new container with specified packages
@@ -71,7 +86,7 @@ A secure and efficient Python code execution engine that runs code in isolated D
 ## Web Interface
 
 The web interface provides:
-- Monaco code editor for writing Python code
+- Monaco code editor with a language selector for writing code in any supported runtime
 - Package management section for adding/removing packages
 - Container management section for creating and deleting containers
 - Container selection dropdown for choosing which container to run code in
@@ -80,7 +95,7 @@ The web interface provides:
 ## Setup and Installation
 
 ### Prerequisites
-- Docker and Docker Compose installed
+- Docker and Docker Compose installed (the Python, Node.js, Ruby, Bash, and Go runtime images are built on demand)
 - Node.js and npm (for local frontend development)
 - Python 3.7+ (for local backend development)
 
