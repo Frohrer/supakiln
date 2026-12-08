@@ -1,5 +1,10 @@
-from pydantic import BaseModel, Field
-from typing import List, Optional
+import re
+
+from pydantic import BaseModel, Field, field_validator
+from typing import Dict, List, Optional
+
+_ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_ENV_RESERVED = re.compile(r"^(PATH|HOME|LD_.*|PYTHON.*|NODE_.*|SUPAKILN_.*)$")
 from datetime import datetime
 
 
@@ -36,6 +41,28 @@ class CodeExecutionRequest(BaseModel):
         description="Runtime name (see `GET /languages`).",
         examples=["python", "node", "ruby", "bash", "go"],
     )
+    env: Optional[Dict[str, str]] = Field(
+        None,
+        description="Extra environment variables for this execution only. "
+                    "Merged over the caller's stored variables (these win), "
+                    "never stored and never written to the execution log.",
+    )
+
+    @field_validator("env")
+    @classmethod
+    def _check_env(cls, v):
+        if v is None:
+            return v
+        if len(v) > 100:
+            raise ValueError("at most 100 env vars")
+        total = 0
+        for k, val in v.items():
+            if not _ENV_NAME.match(k) or _ENV_RESERVED.match(k):
+                raise ValueError(f"invalid env var name: {k!r}")
+            total += len(k) + len(val)
+        if total > 256 * 1024:
+            raise ValueError("env too large")
+        return v
 
     model_config = {
         "json_schema_extra": {
