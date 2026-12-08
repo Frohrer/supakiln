@@ -61,6 +61,8 @@ async def execute_web_service(
         # Get environment variables scoped to the caller
         env_manager = get_env_manager()
         env_vars = env_manager.get_all_variables(owner_user_id=user.id)
+        if request.env:
+            env_vars = {**env_vars, **request.env}
 
         # `execute_code` is sync and blocking (talks to the worker over
         # HTTP with `requests`). Dispatch it to a threadpool so the
@@ -187,6 +189,9 @@ async def execute_code(
             # Get environment variables scoped to the caller
             env_manager = get_env_manager()
             env_vars = env_manager.get_all_variables(owner_user_id=user.id)
+            if request.env:
+                # Per-request vars (e.g. credentials from LLM UI) win; never logged.
+                env_vars = {**env_vars, **request.env}
 
             # Encode the code in base64
             encoded_code = base64.b64encode(request.code.encode()).decode()
@@ -306,6 +311,9 @@ async def execute_code(
             # Get environment variables scoped to the caller
             env_manager = get_env_manager()
             env_vars = env_manager.get_all_variables(owner_user_id=user.id)
+            if request.env:
+                # Per-request vars (e.g. credentials from LLM UI) win; never logged.
+                env_vars = {**env_vars, **request.env}
 
             # Offload the blocking executor call so concurrent /execute
             # requests don't serialize on the asyncio event loop.
